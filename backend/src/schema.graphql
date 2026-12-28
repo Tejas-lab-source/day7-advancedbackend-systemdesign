@@ -1,0 +1,83 @@
+# The schema is the contract: it lists everything a client is allowed to ask for.
+# "!" means the value is never null.
+
+type Query {
+  "One developer, or null if the id does not exist."
+  developer(id: ID!): Developer
+  "A page of developers. Pass endCursor as `after` to get the next page."
+  developers(first: Int! = 10, after: String): DeveloperPage!
+}
+
+type Mutation {
+  addProject(input: AddProjectInput!): Project!
+}
+
+type Subscription {
+  "Sends a message every time a project is added."
+  projectAdded: Project!
+}
+
+type DeveloperPage {
+  nodes: [Developer!]!
+  pageInfo: PageInfo!
+}
+
+type PageInfo {
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+type Developer {
+  id: ID!
+  name: String!
+  headline: String!
+  city: String!
+  email: String!
+  bio: String!
+  skills: [Skill!]!
+  "Newest first."
+  projects(first: Int! = 3): [Project!]!
+  experience: [Experience!]!
+  "Newest first."
+  posts(first: Int! = 2): [BlogPost!]!
+}
+
+type Skill {
+  id: ID!
+  name: String!
+  category: String!
+}
+
+type Project {
+  id: ID!
+  title: String!
+  summary: String!
+  stars: Int!
+  skills: [Skill!]!
+  "Points back to the owner. This makes a loop, and a loop is what an abusive query uses."
+  developer: Developer!
+}
+
+type Experience {
+  id: ID!
+  company: String!
+  role: String!
+  startYear: Int!
+  "Null means this is the current job."
+  endYear: Int
+}
+
+type BlogPost {
+  id: ID!
+  title: String!
+  excerpt: String!
+  "Reading time."
+  minutes: Int!
+}
+
+input AddProjectInput {
+  developerId: ID!
+  title: String!
+  summary: String!
+  skillIds: [ID!]! = []
+}
