@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.12-alpine
+        env:
+          POSTGRES_USER: portfolio
+          POSTGRES_PASSWORD: local_demo_only
+          POSTGRES_DB: portfolio
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U portfolio" --health-interval 2s
+          --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.15.1
+      - name: Backend tests
+        working-directory: backend
+        run: npm ci && npm run typecheck && npm test
+      - name: Frontend build
+        working-directory: frontend
+        run: npm ci && npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up -d --build --wait
+      - name: Failure demo in the real stack
+        run: |
+          docker compose exec -T app npm run demo | tee demo.txt
+          grep -q "SQL queries : 41" demo.txt
+          test "$(grep -c REJECTED demo.txt)" = 2
+      - if: failure()
+        run: docker compose logs
